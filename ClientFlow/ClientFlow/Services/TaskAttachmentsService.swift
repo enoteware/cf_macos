@@ -47,7 +47,7 @@ class TaskAttachmentsService {
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
         // Add authentication headers
-        if let authHeaders = try await apiClient.authManager.getAuthHeaders() {
+        if let authHeaders = try await apiClient.getAuthHeaders() {
             for (key, value) in authHeaders {
                 request.setValue(value, forHTTPHeaderField: key)
             }

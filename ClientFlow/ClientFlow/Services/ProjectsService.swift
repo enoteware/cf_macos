@@ -19,14 +19,17 @@ class ProjectsService {
 
     /// Get projects with optional client filter
     func getProjects(clientId: Int? = nil) async throws -> [Project] {
+        print("[ProjectsService] getProjects() called, clientId: \(clientId?.description ?? "nil")")
         let queryItems: [URLQueryItem]? = clientId.map {
             [URLQueryItem(name: "client_id", value: String($0))]
         }
 
+        print("[ProjectsService] Making API request to /projects...")
         let response: ProjectsResponse = try await apiClient.request(
             endpoint: "/projects",
             queryItems: queryItems
         )
+        print("[ProjectsService] Got response with \(response.projects.count) projects")
 
         return response.projects
     }

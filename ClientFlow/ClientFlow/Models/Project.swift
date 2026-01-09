@@ -16,6 +16,8 @@ struct Project: Codable, Identifiable, Hashable {
     let status: ProjectStatus
     let created_at: String
     let updated_at: String
+    // Optional stats field (may be included in some responses)
+    let stats: ProjectStats?
 
     // Identifiable conformance
     var stableId: String { "\(id)" }
@@ -34,6 +36,23 @@ struct Project: Codable, Identifiable, Hashable {
     static func == (lhs: Project, rhs: Project) -> Bool {
         lhs.id == rhs.id
     }
+}
+
+/// Project stats (optional, included in some API responses)
+struct ProjectStats: Codable {
+    let total_tasks: Int?
+    let tasks_by_status: TasksByStatus?
+    let last_activity: String?
+}
+
+/// Tasks grouped by status
+struct TasksByStatus: Codable {
+    let not_started: Int?
+    let in_progress: Int?
+    let needing_review: Int?
+    let completed: Int?
+    let cancelled: Int?
+    let billed: Int?
 }
 
 /// Project status enum
@@ -80,7 +99,8 @@ struct ProjectWithTaskCount: Codable, Identifiable, Hashable {
             description: description,
             status: status,
             created_at: created_at,
-            updated_at: updated_at
+            updated_at: updated_at,
+            stats: nil
         )
     }
 

@@ -53,6 +53,20 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+            
+            Section("Diagnostics") {
+                NavigationLink("View Logs") {
+                    LogViewerView()
+                }
+                
+                Button("Run Network Diagnostics") {
+                    runDiagnostics()
+                }
+                
+                Button("Clear Old Logs") {
+                    Logger.shared.clearOldLogs(keepRecent: 2)
+                }
+            }
         }
         .formStyle(.grouped)
         .frame(width: 400, height: 300)
@@ -64,7 +78,8 @@ struct SettingsView: View {
     private func testConnection() {
         isTestingConnection = true
 
-        Task {
+        // Use concurrency Task
+        Task { @MainActor in
             // Save current values first
             try? authManager.setAPIKey(apiKey)
             try? authManager.setUserID(userId)
@@ -80,6 +95,13 @@ struct SettingsView: View {
             try authManager.setUserID(userId)
         } catch {
             print("Failed to save settings: \(error)")
+        }
+    }
+    
+    private func runDiagnostics() {
+        Task {
+            let diagnostics = NetworkDiagnostics()
+            await diagnostics.runFullDiagnostics(host: "app.noteware.dev")
         }
     }
 }

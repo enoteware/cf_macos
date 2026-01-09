@@ -72,9 +72,22 @@ class TaskDetailViewModel: ObservableObject {
         let request = UpdateTaskRequest(
             title: title,
             description: description,
+            client_id: nil,
+            task_date: nil,
+            due_date: dueDate?.ISO8601Format(),
+            due_date_end: nil,
+            completed_date: nil,
             status: status,
             priority: priority,
-            due_date: dueDate?.ISO8601Format()
+            metadata: nil,
+            service_category_id: nil,
+            time_spent_hours: nil,
+            invoice_id: nil,
+            is_billable: nil,
+            label_ids: nil,
+            project_id: nil,
+            list_id: nil,
+            parent_id: nil
         )
 
         do {

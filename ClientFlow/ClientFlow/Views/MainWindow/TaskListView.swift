@@ -68,7 +68,7 @@ struct TaskListView: View {
 #Preview {
     TaskListView(
         viewModel: TaskListViewModel(),
-        project: Project(id: 1, client_id: 1, name: "Sample Project", description: nil, status: .active, created_at: "", updated_at: ""),
+        project: Project(id: 1, client_id: 1, name: "Sample Project", description: nil, status: .active, created_at: "", updated_at: "", stats: nil),
         selectedTask: .constant(nil)
     )
 }

@@ -55,6 +55,29 @@ A native macOS application for managing tasks and projects via the Agent API.
 - Reference API contracts in `docs/API_CONTRACTS.md`
 - Web app repo available as git remote: `webapp` (read-only reference)
 
+## Neon Database Access
+
+**Neon CLI is authenticated and ready to use!**
+
+The Neon CLI is set up for development/admin tasks. Your credentials are stored at `~/.config/neonctl/credentials.json`.
+
+### Quick Commands
+
+```bash
+# List projects
+neonctl projects list
+
+# Get connection string
+neonctl connection-string <project-id> --database-name <db-name>
+
+# Run SQL query
+neonctl sql <project-id> --database-name <db-name> --query "SELECT * FROM tasks LIMIT 10"
+```
+
+**Important:** The macOS app does NOT connect directly to Neon. It connects to your backend API server (`app.noteware.dev/api/agent`), which then connects to Neon. Neon CLI is only for development/admin tasks.
+
+See `.neon-setup.md` for more details.
+
 ## Testing
 
 - Unit tests for API client header injection and model decoding

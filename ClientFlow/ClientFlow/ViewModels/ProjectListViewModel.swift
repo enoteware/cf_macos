@@ -32,20 +32,42 @@ class ProjectListViewModel: ObservableObject {
 
     /// Fetch all projects
     func fetchProjects() async {
-        await MainActor.run { isLoading = true }
+        print("[ProjectListViewModel] fetchProjects() called")
+        await MainActor.run { 
+            isLoading = true
+            error = nil
+            print("[ProjectListViewModel] Set isLoading = true")
+        }
 
         do {
+            print("[ProjectListViewModel] About to call projectsService.getProjects()...")
             let fetchedProjects = try await projectsService.getProjects()
+            print("[ProjectListViewModel] Successfully fetched \(fetchedProjects.count) projects")
+            for project in fetchedProjects {
+                print("[ProjectListViewModel] - Project: \(project.name) (ID: \(project.id))")
+            }
 
             await MainActor.run {
+                print("[ProjectListViewModel] Updating UI with \(fetchedProjects.count) projects")
                 self.projects = fetchedProjects
                 self.error = nil
                 self.isLoading = false
+                print("[ProjectListViewModel] Set isLoading = false, projects count: \(self.projects.count)")
             }
         } catch {
+            print("[ProjectListViewModel] ❌ ERROR fetching projects: \(error)")
+            print("[ProjectListViewModel] Error type: \(type(of: error))")
+            if let apiError = error as? APIError {
+                print("[ProjectListViewModel] API Error details: \(apiError.localizedDescription)")
+            }
+            if let urlError = error as? URLError {
+                print("[ProjectListViewModel] URL Error code: \(urlError.code.rawValue)")
+                print("[ProjectListViewModel] URL Error description: \(urlError.localizedDescription)")
+            }
             await MainActor.run {
                 self.error = error
                 self.isLoading = false
+                print("[ProjectListViewModel] Set error and isLoading = false")
             }
         }
     }

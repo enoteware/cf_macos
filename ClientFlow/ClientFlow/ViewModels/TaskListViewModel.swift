@@ -76,9 +76,25 @@ class TaskListViewModel: ObservableObject {
             client_id: nil, // TODO: Get from selected client
             title: title,
             description: description,
+            task_date: nil,
             due_date: dueDate?.ISO8601Format(),
+            due_date_end: nil,
             priority: priority,
-            project_id: selectedProject?.id
+            status: nil,
+            metadata: nil,
+            media_url: nil,
+            media_type: nil,
+            original_filename: nil,
+            service_category_id: nil,
+            time_spent_hours: nil,
+            invoice_id: nil,
+            is_billable: nil,
+            source: nil,
+            source_reference: nil,
+            project_id: selectedProject?.id,
+            list_id: nil,
+            parent_id: nil,
+            label_ids: nil
         )
 
         do {
@@ -108,9 +124,22 @@ class TaskListViewModel: ObservableObject {
         let request = UpdateTaskRequest(
             title: title,
             description: description,
+            client_id: nil,
+            task_date: nil,
+            due_date: dueDate?.ISO8601Format(),
+            due_date_end: nil,
+            completed_date: nil,
             status: status,
             priority: priority,
-            due_date: dueDate?.ISO8601Format()
+            metadata: nil,
+            service_category_id: nil,
+            time_spent_hours: nil,
+            invoice_id: nil,
+            is_billable: nil,
+            label_ids: nil,
+            project_id: nil,
+            list_id: nil,
+            parent_id: nil
         )
 
         do {
@@ -188,11 +217,14 @@ class TaskListViewModel: ObservableObject {
             $searchText
         )
         .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
-        .sink { [weak self] _, _, _, _ in
-            Task {
+        .sink(receiveCompletion: { _ in
+            // Handle completion if needed
+        }, receiveValue: { [weak self] _ in
+            Swift.Task {
                 await self?.fetchTasks()
             }
-        }
+        })
         .store(in: &cancellables)
     }
 }
+

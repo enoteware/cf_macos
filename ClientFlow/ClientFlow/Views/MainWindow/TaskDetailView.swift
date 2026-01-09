@@ -109,16 +109,23 @@ struct TaskDetailView: View {
 // MARK: - Preview
 
 #Preview {
-    TaskDetailView(
+    // Create a mock task using JSON decoding
+    let mockTaskJSON = """
+    {
+        "uuid": "test-uuid",
+        "user_id": "user_123",
+        "title": "Sample Task",
+        "description": "This is a sample task for preview",
+        "created_date": "2025-01-09T10:00:00Z",
+        "status": "in_progress",
+        "priority": "medium"
+    }
+    """
+    let mockTaskData = mockTaskJSON.data(using: .utf8)!
+    let mockTask = try! JSONDecoder().decode(Task.self, from: mockTaskData)
+    
+    return TaskDetailView(
         viewModel: TaskDetailViewModel(),
-        task: Task(
-            id: 1,
-            uuid: "test-uuid",
-            user_id: "user_123",
-            title: "Sample Task",
-            created_date: "2025-01-09T10:00:00Z",
-            status: .in_progress,
-            priority: .medium
-        )
+        task: mockTask
     )
 }

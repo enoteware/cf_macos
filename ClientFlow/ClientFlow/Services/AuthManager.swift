@@ -21,13 +21,62 @@ class AuthManager: ObservableObject {
     private let serviceName = "com.clientflow.api"
     private let apiKeyAccount = "agent_api_key"
     private let userIdAccount = "user_id"
+    private let logger = Logger.shared
 
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Initialization
 
     private init() {
+        setupDevelopmentCredentialsIfNeeded()
         checkAuthenticationStatus()
+    }
+    
+    /// Setup development credentials if not already set
+    /// This is a convenience for development - in production, users should set these via Settings
+    private func setupDevelopmentCredentialsIfNeeded() {
+        // Only set if credentials don't already exist
+        // Check without throwing errors to avoid Keychain prompts
+        let hasAPIKey: Bool
+        let hasUserID: Bool
+        
+        do {
+            hasAPIKey = try getAPIKey() != nil
+        } catch {
+            hasAPIKey = false
+        }
+        
+        do {
+            hasUserID = try getUserID() != nil
+        } catch {
+            hasUserID = false
+        }
+        
+        if !hasAPIKey || !hasUserID {
+            #if DEBUG
+            // Development credentials - set these for local testing
+            let devAPIKey = "8e938f1e329a3f27702476ce48cbfb5e04eb18c57286d78760806c8a5f14b925"
+            let devUserID = "63edd5da-d2bf-47f2-934d-8416104ad129"
+            
+            // Set credentials only if they don't exist
+            if !hasAPIKey {
+                do {
+                    try setAPIKey(devAPIKey)
+                    logger.info("Set development API key", category: "AuthManager")
+                } catch {
+                    logger.error("Failed to set API key: \(error)", category: "AuthManager")
+                }
+            }
+            if !hasUserID {
+                do {
+                    try setUserID(devUserID)
+                    logger.info("Set development User ID", category: "AuthManager")
+                } catch {
+                    logger.error("Failed to set User ID: \(error)", category: "AuthManager")
+                }
+            }
+            #endif
+        }
     }
 
     // MARK: - Public Methods
@@ -72,7 +121,7 @@ class AuthManager: ObservableObject {
             let apiClient = APIClient(authManager: self)
             let _: HealthResponse = try await apiClient.request(endpoint: "/health")
 
-            let result = TestConnectionResult(success: true, message: "Connection successful")
+            let result = TestConnectionResult(success: true, message: "Connection successful", suggestion: nil)
             await MainActor.run {
                 lastTestResult = result
             }
@@ -92,7 +141,8 @@ class AuthManager: ObservableObject {
         } catch {
             let result = TestConnectionResult(
                 success: false,
-                message: "Unexpected error: \(error.localizedDescription)"
+                message: "Unexpected error: \(error.localizedDescription)",
+                suggestion: nil
             )
             await MainActor.run {
                 lastTestResult = result
@@ -131,17 +181,35 @@ class AuthManager: ObservableObject {
         // Delete existing item first
         try? deleteFromKeychain(account: account)
 
-        // Create new item
+        // Create access control that doesn't require user authentication
+        // This prevents the password prompt on every app launch
+        var accessError: Unmanaged<CFError>?
+        guard let accessControl = SecAccessControlCreateWithFlags(
+            kCFAllocatorDefault,
+            kSecAttrAccessibleAfterFirstUnlock,
+            [], // No additional flags - this is key to avoiding prompts
+            &accessError
+        ) else {
+            if let error = accessError?.takeRetainedValue() {
+                logger.error("Failed to create access control: \(error)", category: "AuthManager")
+            }
+            throw KeychainError.operationFailed(status: errSecParam)
+        }
+
+        // Create new item with access control
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,
             kSecAttrAccount as String: account,
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked
+            kSecAttrAccessControl as String: accessControl,
+            kSecAttrSynchronizable as String: false,
+            kSecUseDataProtectionKeychain as String: true // Use data protection keychain (more modern)
         ]
 
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else {
+            logger.error("Keychain store failed with status: \(status)", category: "AuthManager")
             throw KeychainError.operationFailed(status: status)
         }
     }
