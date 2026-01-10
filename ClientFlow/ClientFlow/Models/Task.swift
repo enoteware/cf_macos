@@ -10,7 +10,7 @@ import Foundation
 /// Task model matching the Agent API contract
 struct Task: Codable, Identifiable, Hashable {
     // Primary identifiers
-    let id: Int?
+    let taskId: Int?  // API's numeric id (renamed from 'id' to avoid conflict with Identifiable)
     let uuid: String
     let user_id: String  // Can be number or string in API
 
@@ -90,8 +90,31 @@ struct Task: Codable, Identifiable, Hashable {
     // Invoice information
     let invoice_number: String?
 
-    // Identifiable conformance
-    var stableId: String { uuid }
+    // Identifiable conformance - use uuid as stable identifier
+    var id: String { uuid }
+
+    // CodingKeys to map API's 'id' field to 'taskId'
+    enum CodingKeys: String, CodingKey {
+        case taskId = "id"
+        case uuid, user_id, title, description
+        case client_id, created_date, task_date, due_date, due_date_end
+        case completed_date, created_at, updated_at
+        case status, position, priority
+        case project_id, project_name, list_id, parent_id
+        case subtasks
+        case media_url, media_type, original_filename
+        case service_category_id, time_spent_hours, invoice_id, is_billable
+        case is_archived
+        case source, source_reference
+        case awaiting_response_from
+        case labels
+        case metadata_json, metadata
+        case client_name, client_short_name, client_company_name
+        case client_first_name, client_last_name, client_logo_url, client_type
+        case service_category_name, service_category_short_name
+        case service_rate_per_hour, service_currency
+        case invoice_number
+    }
 
     // Computed properties for UI
     var isCompleted: Bool {
@@ -155,18 +178,24 @@ enum ClientType: String, Codable {
 
 /// Task label assignment
 struct TaskLabelAssignment: Codable, Identifiable, Hashable {
-    let id: Int?
+    let assignmentId: Int?  // API's numeric id
     let task_id: Int
     let label_id: Int
     let label: TaskLabel?
     let created_at: String?
 
-    var stableId: String { "\(task_id)_\(label_id)" }
+    // Identifiable conformance
+    var id: String { "\(task_id)_\(label_id)" }
+
+    enum CodingKeys: String, CodingKey {
+        case assignmentId = "id"
+        case task_id, label_id, label, created_at
+    }
 }
 
 /// Task label
 struct TaskLabel: Codable, Identifiable, Hashable {
-    let id: Int?
+    let labelId: Int?  // API's numeric id
     let user_id: String
     let name: String
     let color: String
@@ -174,5 +203,11 @@ struct TaskLabel: Codable, Identifiable, Hashable {
     let created_at: String?
     let updated_at: String?
 
-    var stableId: String { "\(user_id)_\(name)" }
+    // Identifiable conformance
+    var id: String { labelId.map { "\($0)" } ?? "\(user_id)_\(name)" }
+
+    enum CodingKeys: String, CodingKey {
+        case labelId = "id"
+        case user_id, name, color, description, created_at, updated_at
+    }
 }

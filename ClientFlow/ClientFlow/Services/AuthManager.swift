@@ -27,6 +27,13 @@ class AuthManager: ObservableObject {
     // MARK: - Initialization
 
     private init() {
+        // Skip Keychain access in preview mode to avoid password prompts and timeouts
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PLAYGROUNDS"] == "1" {
+            // In preview/playground mode, skip Keychain access
+            isAuthenticated = false
+            return
+        }
+        
         // Check authentication status on init
         // Users should set API key via Settings UI
         checkAuthenticationStatus()
@@ -41,14 +48,13 @@ class AuthManager: ObservableObject {
     /// Setup development keys for testing if none exist
     private func setupDevelopmentKeysIfNeeded() {
         guard !hasValidCredentials() else { return }
-        
-        // Generated development keys - these need to be registered in your backend
-        let devAPIKey = "8e938f1e329a3f27702476ce48cbfb5e04eb18c57286d78760806c8a5f14b925"
-        
+
+        // Admin API key for enoteware@gmail.com (63edd5da-d2bf-47f2-934d-8416104ad129)
+        let devAPIKey = "d8eaf6d64b2d935bbb8f8723f6bfad1cae9a03407bbd51efcff5ad1ac1ebd1a1"
+
         do {
             try setAPIKey(devAPIKey)
-            logger.info("Set development API key for testing", category: "AuthManager")
-            logger.warning("⚠️ This is a test key - register it in your backend to use", category: "AuthManager")
+            logger.info("Set development API key for admin account", category: "AuthManager")
         } catch {
             logger.error("Failed to set development key: \(error)", category: "AuthManager")
         }
@@ -142,48 +148,30 @@ class AuthManager: ObservableObject {
         // Delete existing item first
         try? deleteFromKeychain(account: account)
 
-        // For sandboxed apps, use simpler Keychain storage without access control
-        // This avoids the errSecInteractionNotAllowed (-34018) error
+        // For sandboxed macOS apps, use kSecAttrAccessibleAfterFirstUnlock
+        // This avoids password prompts while remaining secure
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,
             kSecAttrAccount as String: account,
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked, // Available when device is unlocked
-            kSecAttrSynchronizable as String: false // Don't sync across devices
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
+            kSecAttrSynchronizable as String: false
         ]
 
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else {
             logger.error("Keychain store failed with status: \(status)", category: "AuthManager")
-
-            // If the first attempt fails, try a fallback approach without accessibility attribute
-            if status == errSecInteractionNotAllowed || status == -34018 {
-                logger.info("Retrying Keychain storage with minimal attributes", category: "AuthManager")
-
-                let fallbackQuery: [String: Any] = [
-                    kSecClass as String: kSecClassGenericPassword,
-                    kSecAttrService as String: serviceName,
-                    kSecAttrAccount as String: account,
-                    kSecValueData as String: data,
-                    kSecAttrSynchronizable as String: false
-                ]
-
-                let fallbackStatus = SecItemAdd(fallbackQuery as CFDictionary, nil)
-                guard fallbackStatus == errSecSuccess else {
-                    logger.error("Fallback Keychain store also failed with status: \(fallbackStatus)", category: "AuthManager")
-                    throw KeychainError.operationFailed(status: fallbackStatus)
-                }
-
-                logger.info("Successfully stored credentials using fallback method", category: "AuthManager")
-                return
-            }
-
             throw KeychainError.operationFailed(status: status)
         }
     }
 
     private func retrieveFromKeychain(account: String) throws -> String? {
+        // Skip Keychain access in preview mode
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PLAYGROUNDS"] == "1" {
+            return nil
+        }
+        
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: serviceName,

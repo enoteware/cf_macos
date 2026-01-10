@@ -43,15 +43,31 @@ struct ProjectListView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding()
             } else if viewModel.projects.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "folder.badge.questionmark")
-                        .font(.largeTitle)
+                VStack(spacing: 12) {
+                    Image(systemName: "folder.badge.plus")
+                        .font(.system(size: 48))
                         .foregroundColor(.secondary)
+
                     Text("No projects found")
                         .font(.headline)
-                    Text("Projects will appear here once loaded")
+
+                    Text("Create projects in the web app,\nthen they'll appear here")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+
+                    Button {
+                        if let url = URL(string: "https://app.noteware.dev") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: "arrow.up.right.square")
+                            Text("Open Web App")
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top, 8)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -67,8 +83,12 @@ struct ProjectListView: View {
                         }
                     }
                     .padding(.vertical, 4)
+                    .tag(project)
                 }
                 .listStyle(.sidebar)
+                .onChange(of: selectedProject) { newSelection in
+                    print("🔄 [ProjectListView] Selection changed to: \(newSelection?.displayName ?? "nil")")
+                }
             }
         }
         .navigationTitle("Projects")

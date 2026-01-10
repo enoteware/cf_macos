@@ -12,6 +12,7 @@ struct MenuBarPopover: View {
 
     @StateObject private var taskListViewModel = TaskListViewModel()
     @StateObject private var projectListViewModel = ProjectListViewModel()
+    @ObservedObject private var dateFormatter = DateFormattingUtility.shared
 
     @State private var searchText = ""
     @State private var selectedProject: Project?
@@ -204,10 +205,23 @@ struct TaskRowView: View {
                     Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                         .foregroundColor(task.isCompleted ? .green : .secondary)
 
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(task.title)
                             .lineLimit(1)
                             .strikethrough(task.isCompleted)
+
+                        if let dueDate = task.due_date {
+                            HStack(spacing: 4) {
+                                if task.isOverdue {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .foregroundColor(.orange)
+                                        .font(.caption2)
+                                }
+                                Text(DateFormattingUtility.shared.friendlyDate(from: dueDate))
+                                    .font(.caption2)
+                                    .foregroundColor(task.isOverdue ? .red : .secondary)
+                            }
+                        }
 
                         if let projectName = task.project_name {
                             Text(projectName)
@@ -218,11 +232,6 @@ struct TaskRowView: View {
                     }
 
                     Spacer()
-
-                    if task.isOverdue {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                    }
                 }
                 .contentShape(Rectangle())
             }

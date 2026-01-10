@@ -165,7 +165,7 @@ struct TaskWithComments: Decodable {
 
     var task: Task {
         Task(
-            id: id,
+            taskId: id,
             uuid: uuid,
             user_id: user_id,
             title: title,

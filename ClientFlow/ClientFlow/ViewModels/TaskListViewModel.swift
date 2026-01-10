@@ -43,6 +43,7 @@ class TaskListViewModel: ObservableObject {
 
     /// Fetch tasks with current filters
     func fetchTasks() async {
+        print("🔍 [TaskListViewModel] fetchTasks called for project: \(selectedProject?.displayName ?? "nil")")
         await MainActor.run { isLoading = true }
 
         do {
@@ -53,14 +54,17 @@ class TaskListViewModel: ObservableObject {
                 priority: selectedPriority?.rawValue
             )
 
+            print("🌐 [TaskListViewModel] Fetching tasks with filters - project_id: \(filters.project_id ?? 0)")
             let fetchedTasks = try await tasksService.getTasks(filters: filters)
 
+            print("✅ [TaskListViewModel] Fetched \(fetchedTasks.count) tasks")
             await MainActor.run {
                 self.tasks = fetchedTasks
                 self.error = nil
                 self.isLoading = false
             }
         } catch {
+            print("❌ [TaskListViewModel] Error fetching tasks: \(error)")
             await MainActor.run {
                 self.error = error
                 self.isLoading = false

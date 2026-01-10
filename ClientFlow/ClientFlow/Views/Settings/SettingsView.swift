@@ -9,12 +9,18 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var authManager = AuthManager.shared
+    @ObservedObject private var dateFormatter = DateFormattingUtility.shared
 
     @State private var apiKey = ""
     @State private var isTestingConnection = false
+    @State private var selectedTimeZone: TimeZone?
+    @State private var searchText = ""
+
+
 
     var body: some View {
-        Form {
+        Form { 
+
             Section {
                 Group {
                     if !authManager.isAuthenticated {
@@ -51,8 +57,8 @@ struct SettingsView: View {
                         }
                         .onChange(of: apiKey) { newValue in
                             // Auto-save as user types (with debounce)
-                            Task {
-                                try? await Task.sleep(nanoseconds: 1_000_000_000) // 1 second debounce
+                            _Concurrency.Task {
+                                try? await _Concurrency.Task.sleep(nanoseconds: 1_000_000_000) // 1 second debounce
                                 try? authManager.setAPIKey(newValue)
                             }
                         }
@@ -101,6 +107,42 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Display & Localization") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Timezone")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    Menu {
+                        let displayNames = DateFormattingUtility.shared.timeZoneDisplayNames
+
+                        ForEach(displayNames, id: \.0.identifier) { tz, displayName in
+                            Button(displayName) {
+                                DateFormattingUtility.shared.selectedTimeZone = tz
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(DateFormattingUtility.shared.selectedTimeZone.identifier)
+                                    .font(.subheadline)
+                                Text("UTC\(String(format: "%+.1f", Double(DateFormattingUtility.shared.selectedTimeZone.secondsFromGMT()) / 3600))")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 8)
+                        .background(Color.secondary.opacity(0.1))
+                        .cornerRadius(6)
+                    }
+                }
+            }
+
             Section("About") {
                 Text("ClientFlow")
                     .font(.headline)
@@ -112,6 +154,10 @@ struct SettingsView: View {
             Section("Diagnostics") {
                 NavigationLink("View Logs") {
                     LogViewerView()
+                }
+                
+                NavigationLink("Database & API Debug") {
+                    DatabaseDebugView()
                 }
 
                 Button("Run Network Diagnostics") {
@@ -129,7 +175,8 @@ struct SettingsView: View {
                 #endif
             }
         }
-        .frame(width: 400, height: 300)
+        .navigationTitle("Settings")
+        .frame(width: 500, height: 400)
         .onDisappear {
             saveSettings()
         }

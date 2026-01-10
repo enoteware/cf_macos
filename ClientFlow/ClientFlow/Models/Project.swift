@@ -19,9 +19,6 @@ struct Project: Codable, Identifiable, Hashable {
     // Optional stats field (may be included in some responses)
     let stats: ProjectStats?
 
-    // Identifiable conformance
-    var stableId: String { "\(id)" }
-
     // Computed properties for UI
     var displayName: String { name }
     var displayDescription: String { description ?? "No description" }
@@ -103,9 +100,6 @@ struct ProjectWithTaskCount: Codable, Identifiable, Hashable {
             stats: nil
         )
     }
-
-    // Identifiable conformance
-    var stableId: String { "\(id)" }
 
     // Hashable conformance
     func hash(into hasher: inout Hasher) {

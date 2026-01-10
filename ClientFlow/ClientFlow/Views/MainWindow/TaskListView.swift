@@ -9,37 +9,79 @@ import SwiftUI
 
 struct TaskListView: View {
     @ObservedObject var viewModel: TaskListViewModel
+    @ObservedObject private var dateFormatter = DateFormattingUtility.shared
     let project: Project
     @Binding var selectedTask: Task?
 
     var body: some View {
-        List(viewModel.tasks, selection: $selectedTask) { task in
-            HStack {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .foregroundColor(task.isCompleted ? .green : .secondary)
+        Group {
+            if viewModel.isLoading {
+                VStack {
+                    ProgressView("Loading tasks...")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let error = viewModel.error {
+                VStack {
+                    Text("Error loading tasks")
+                        .font(.headline)
+                    Text(error.localizedDescription)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            } else if viewModel.tasks.isEmpty {
+                VStack {
+                    Text("No tasks found")
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List(viewModel.tasks, selection: $selectedTask) { task in
+                    HStack(spacing: 10) {
+                        Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(task.isCompleted ? .green : .secondary)
+                            .font(.body)
 
-                VStack(alignment: .leading) {
-                    Text(task.title)
-                        .strikethrough(task.isCompleted)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(task.title)
+                                .font(.subheadline)
+                                .fontWeight(.medium)
+                                .strikethrough(task.isCompleted)
+                                .lineLimit(2)
 
-                    HStack {
-                        Text(task.displayPriority)
-                        if let dueDate = task.due_date {
-                            Text("Due: \(formattedDate(dueDate))")
+                            HStack(spacing: 8) {
+                                Text(task.displayPriority)
+                                    .font(.caption2)
+                                if let dueDate = task.due_date {
+                                    Text("•")
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                    Text("Due: \(DateFormattingUtility.shared.friendlyDate(from: dueDate))")
+                                        .font(.caption2)
+                                }
+                            }
+                            .foregroundColor(.secondary)
+                        }
+
+                        Spacer()
+
+                        if task.isOverdue {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                                .font(.caption)
                         }
                     }
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                }
-
-                Spacer()
-
-                if task.isOverdue {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(.orange)
+                    .padding(.vertical, 6)
+                    .tag(task)
                 }
             }
-            .padding(.vertical, 4)
+        }
+        .onAppear {
+            print("📋 [TaskListView] View appeared for project: \(project.displayName)")
+            print("📋 [TaskListView] Current tasks count: \(viewModel.tasks.count)")
+        }
+        .onChange(of: viewModel.tasks) { newTasks in
+            print("🔄 [TaskListView] Tasks updated: \(newTasks.count) tasks")
         }
         .navigationTitle(project.displayName)
         .toolbar {
@@ -53,14 +95,6 @@ struct TaskListView: View {
         }
     }
 
-    private func formattedDate(_ dateString: String) -> String {
-        let formatter = ISO8601DateFormatter()
-        guard let date = formatter.date(from: dateString) else { return dateString }
-
-        let displayFormatter = DateFormatter()
-        displayFormatter.dateStyle = .short
-        return displayFormatter.string(from: date)
-    }
 }
 
 // MARK: - Preview

@@ -1,0 +1,3 @@
+# Exclude web app submodule from context indexing
+# (Reference only - reduces token usage)
+webapp/

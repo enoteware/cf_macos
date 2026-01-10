@@ -65,14 +65,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showSettingsWindow() {
         // Create and show settings window
         let settingsWindow = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
-            styleMask: [.titled, .closable, .miniaturizable],
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 400),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
 
         settingsWindow.title = "ClientFlow Settings"
-        settingsWindow.contentView = NSHostingView(rootView: SettingsView())
+        settingsWindow.contentView = NSHostingView(
+            rootView: NavigationStack {
+                SettingsView()
+            }
+        )
         settingsWindow.center()
 
         let windowController = NSWindowController(window: settingsWindow)

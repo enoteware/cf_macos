@@ -91,13 +91,24 @@ ClientFlow/ClientFlow/
 
 ## API Integration
 
+### Web App Reference (Git Submodule)
+- **Location**: `webapp/` (git submodule → https://github.com/enoteware/invoi)
+- **Purpose**: Reference for API contracts and TypeScript types
+- **Workflow**: Inspect only - make web app changes in the actual web app repo, not from here
+- **Pinned commit**: Submodule locks to a specific SHA (not auto-updating)
+- **Update to latest**: `git submodule update --remote webapp && git add webapp && git commit -m "Update webapp"`
+- **Clone with submodule**: `git clone --recurse-submodules <repo-url>`
+- **Context indexing**: Excluded via `.claudeignore` to reduce token usage
+
 ### API Contracts
 - **Source of truth**: `docs/API_CONTRACTS.md` (extracted from web app repo)
-- **Web app reference**: Remote `webapp` (read-only) - inspect `invoices-nextjs/app/api/agent/*`
-- Do NOT modify the web app repo from this codebase
+- **Web app paths**:
+  - API routes: `webapp/invoices-nextjs/app/api/agent/*`
+  - TypeScript types: `webapp/invoices-nextjs/lib/types/task.ts`
+  - API docs: `webapp/invoices-nextjs/docs/AGENT_API_*.md`
 
 ### Data Models
-All Swift models in `Models/` mirror TypeScript types from `invoices-nextjs/lib/types/task.ts`:
+All Swift models in `Models/` mirror TypeScript types from `webapp/invoices-nextjs/lib/types/task.ts`:
 - `Task` (uses UUID for external API, numeric ID internally)
 - `Project`, `TaskList`, `TaskComment`, `TaskAttachment`
 - Enums: `TaskStatus`, `TaskPriority`, `TaskSource`, `ProjectStatus`
