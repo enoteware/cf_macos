@@ -38,7 +38,7 @@ class APIClient {
         Self.testDNSResolution(host: "app.noteware.dev")
         
         // Run full diagnostics on first launch
-        Task {
+        _Concurrency.Task {
             let diagnostics = NetworkDiagnostics()
             await diagnostics.runFullDiagnostics(host: "app.noteware.dev")
         }
@@ -85,7 +85,7 @@ class APIClient {
         idempotencyKey: String? = nil
     ) async throws -> T {
         guard let authHeaders = try await authManager.getAuthHeaders() else {
-            logger.error("No auth headers available - API key or User ID missing", category: "APIClient")
+            logger.error("No auth headers available - API key missing", category: "APIClient")
             throw APIError.unauthorized
         }
         
@@ -208,7 +208,7 @@ class APIClient {
             throw APIError.badRequest("Bad request")
 
         case 401:
-            logger.error("Unauthorized - check API key and User ID", category: "APIClient")
+            logger.error("Unauthorized - check API key", category: "APIClient")
             throw APIError.unauthorized
 
         case 403:
@@ -261,7 +261,13 @@ class APIClient {
 
     private func buildURL(endpoint: String, queryItems: [URLQueryItem]?) -> URL {
         var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: true)!
-        components.path = endpoint
+        // Append endpoint to existing path, ensuring proper path joining
+        let basePath = components.path
+        if endpoint.hasPrefix("/") {
+            components.path = basePath + endpoint
+        } else {
+            components.path = basePath + "/" + endpoint
+        }
 
         if let queryItems = queryItems, !queryItems.isEmpty {
             components.queryItems = queryItems
@@ -305,7 +311,7 @@ enum APIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unauthorized:
-            return "Authentication required. Please check your API key and user ID in settings."
+            return "Authentication required. Please check your API key in settings."
         case .forbidden:
             return "Access forbidden. You don't have permission to perform this action."
         case .notFound:
@@ -330,7 +336,7 @@ enum APIError: LocalizedError {
     var recoverySuggestion: String? {
         switch self {
         case .unauthorized:
-            return "Go to Settings and verify your API key and user ID are correct."
+            return "Go to Settings and verify your API key is correct."
         case .rateLimited:
             return "Wait a moment before trying again."
         case .networkError:
