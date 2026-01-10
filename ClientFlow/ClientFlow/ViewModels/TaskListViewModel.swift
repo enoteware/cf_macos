@@ -7,6 +7,7 @@
 
 import Foundation
 import Combine
+import _Concurrency
 
 /// ViewModel for managing task lists and operations
 class TaskListViewModel: ObservableObject {
@@ -220,7 +221,7 @@ class TaskListViewModel: ObservableObject {
         .sink(receiveCompletion: { _ in
             // Handle completion if needed
         }, receiveValue: { [weak self] _ in
-            Swift.Task {
+            _Concurrency.Task {
                 await self?.fetchTasks()
             }
         })

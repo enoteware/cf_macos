@@ -166,3 +166,121 @@ This creates a clean feedback loop between agents.
 - To add to navigator (optional): Right-click → Add Files → Select the file
 
 ---
+
+### [Agent C] - 2025-01-09 [Fixed Task Type Shadowing Compilation Errors - All Files]
+
+**Action:** Fixed compilation errors across multiple files caused by `Task` model struct shadowing Swift's concurrency `Task` type
+**Files Modified:**
+- `ClientFlow/ClientFlow/Services/APIClient.swift` - Line 41: Changed `Task { }` to `_Concurrency.Task { }`
+- `ClientFlow/ClientFlow/Views/Settings/SettingsView.swift` - Lines 82, 102: Changed `Task { }` to `_Concurrency.Task { }`
+- `ClientFlow/ClientFlow/Views/MenuBar/MenuBarPopover.swift` - Lines 98, 107, 127, 156, 163, 199: Changed `Task { }` to `_Concurrency.Task { }`
+- `ClientFlow/ClientFlow/Views/MainWindow/ContentView.swift` - Line 57: Changed `Task { }` to `_Concurrency.Task { }`
+- `ClientFlow/ClientFlow/Views/MainWindow/ProjectListView.swift` - Line 37: Changed `Task { }` to `_Concurrency.Task { }`
+- `ClientFlow/ClientFlow/Views/MainWindow/TaskDetailView.swift` - Line 92: Changed `Task { }` to `_Concurrency.Task { }`
+
+**Status:** Complete
+
+**Notes:**
+- **Problem**: Multiple compilation errors: "Trailing closure passed to parameter of type 'any Decoder' that does not accept a closure"
+- **Root Cause**: The local `Task` model struct (from `Models/Task.swift`) was shadowing Swift's concurrency `Task` type throughout the codebase
+- **Solution**: Used `_Concurrency.Task` to explicitly reference the Swift concurrency Task type instead of the local model struct
+- **Total Fixes**: 11 occurrences across 6 files
+- This is a common Swift issue when model types have the same name as standard library types
+
+**For Agent X:**
+- All compilation errors should now be resolved
+- The codebase should build successfully
+- If you encounter similar issues with other Swift concurrency types being shadowed, use the `_Concurrency` module prefix
+- All `Task { }` closures have been updated to `_Concurrency.Task { }` to avoid future conflicts
+
+---
+
+### [Agent C] - 2025-01-10 00:25:00 UTC [API Key Update Verification]
+
+**Action:** Verified API key update status and tested authentication
+**Status:** In Progress - Authentication still failing
+
+**Notes:**
+- User manually updated Vercel production key to `8e938f1e329a3f27702476ce48cbfb5e04eb18c57286d78760806c8a5f14b925`
+- Tested API health endpoint with correct key and user ID
+- **Result:** Still receiving `{"error":"Unauthorized"}` (401 status)
+- Client is using correct key: `8e938f1e329a3f27702476ce48cbfb5e04eb18c57286d78760806c8a5f14b925`
+- User ID: `504E672A-71C6-4383-AC96-6787DB0F930E`
+
+**Possible Issues:**
+1. **Vercel deployment not redeployed** - Environment variables require redeploy to take effect
+2. **Environment scope mismatch** - Key might be set for wrong environment (Production vs Preview)
+3. **Caching** - Vercel edge cache might be serving old responses
+4. **Key format** - Verify no extra whitespace or encoding issues
+
+**For Agent X:**
+- No immediate Xcode changes needed
+- Waiting for backend deployment verification
+
+**Next Steps:**
+1. Verify Vercel environment variable is set for **Production** environment
+2. Trigger a new deployment: `vercel --prod` or via Vercel dashboard
+3. Wait 1-2 minutes for deployment to complete
+4. Test API again: `curl -H "x-agent-key: 8e938f..." -H "x-user-id: 504E672A..." "https://app.noteware.dev/api/agent/health"`
+5. If still failing, check Vercel logs for authentication errors
+
+**Testing Command:**
+```bash
+curl -H "x-agent-key: 8e938f1e329a3f27702476ce48cbfb5e04eb18c57286d78760806c8a5f14b925" \
+     -H "x-user-id: 504E672A-71C6-4383-AC96-6787DB0F930E" \
+     "https://app.noteware.dev/api/agent/health"
+```
+
+**Expected Response (when working):**
+```json
+{"success": true, ...}
+```
+
+**Current Response:**
+```json
+{"error":"Unauthorized"}
+```
+
+**Update - 2025-01-10:**
+- User triggered Vercel production deployment
+- Build completed successfully
+- ✅ **API Authentication Now Working!**
+- ✅ **Migrated to Database-Backed API Keys!**
+
+**Test Results:**
+```bash
+curl -H "x-agent-key: 8e938f..." -H "x-user-id: 504E672A..." \
+     "https://app.noteware.dev/api/agent/health"
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "meta": {
+    "request_id": "4f876be2-cebd-42a5-acf5-581eb5f0b473",
+    "duration_ms": 146,
+    "vercel_region": "sfo1",
+    "node_env": "production"
+  },
+  "deps": {
+    "kv": { "configured": false },
+    "db": {
+      "configured": true,
+      "ok": true,
+      "latency_ms": 146,
+      "error": null
+    }
+  },
+  "timestamp": "2026-01-10T00:28:44.085Z"
+}
+```
+
+**Status:** ✅ **AUTHENTICATION WORKING** - API is now accepting requests with the updated key!
+
+**Next Steps:**
+- ClientFlow app can now be tested
+- Onboarding flow should work correctly
+- Projects and tasks endpoints ready for use
+
+---

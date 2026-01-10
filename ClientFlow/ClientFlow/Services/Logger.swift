@@ -17,6 +17,7 @@ class Logger {
     
     private init() {
         // Create logs directory in app support
+        // Note: applicationSupportDirectory already includes the bundle identifier on macOS
         let fileManager = FileManager.default
         let appSupportURL = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let logsDirectory = appSupportURL.appendingPathComponent("Logs", isDirectory: true)

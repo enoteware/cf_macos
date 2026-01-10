@@ -89,7 +89,7 @@ struct TaskDetailView: View {
         }
         .navigationTitle("Task Details")
         .onAppear {
-            Task {
+            _Concurrency.Task {
                 await viewModel.loadTask(uuid: task.uuid)
             }
         }

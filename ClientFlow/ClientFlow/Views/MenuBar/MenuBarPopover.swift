@@ -95,7 +95,7 @@ struct MenuBarPopover: View {
                             }
                             .contextMenu {
                                 Button("Mark Complete") {
-                                    Task {
+                                    _Concurrency.Task {
                                         await toggleTaskStatus(task)
                                     }
                                 }
@@ -104,7 +104,7 @@ struct MenuBarPopover: View {
                                 }
                                 Divider()
                                 Button("Delete", role: .destructive) {
-                                    Task {
+                                    _Concurrency.Task {
                                         await taskListViewModel.deleteTask(task)
                                     }
                                 }
@@ -124,7 +124,7 @@ struct MenuBarPopover: View {
             // Actions
             HStack(spacing: 0) {
                 Button {
-                    Task {
+                    _Concurrency.Task {
                         await createNewTask()
                     }
                 } label: {
@@ -153,14 +153,14 @@ struct MenuBarPopover: View {
         }
         .frame(width: 300)
         .onAppear {
-            Task {
+            _Concurrency.Task {
                 await projectListViewModel.fetchProjects()
                 await taskListViewModel.fetchTasks()
             }
         }
         .onChange(of: selectedProject) { newProject in
             taskListViewModel.selectedProject = newProject
-            Task {
+            _Concurrency.Task {
                 await taskListViewModel.fetchTasks()
             }
         }
@@ -196,7 +196,7 @@ struct TaskRowView: View {
     var body: some View {
         HStack {
             Button {
-                Task {
+                _Concurrency.Task {
                     await onTap()
                 }
             } label: {

@@ -10,12 +10,15 @@ import SwiftUI
 struct ContentView: View {
     // MARK: - Properties
 
+    @ObservedObject var authManager = AuthManager.shared
+
     @StateObject private var projectListViewModel = ProjectListViewModel()
     @StateObject private var taskListViewModel = TaskListViewModel()
     @StateObject private var taskDetailViewModel = TaskDetailViewModel()
 
     @State private var selectedProject: Project?
     @State private var selectedTask: Task?
+    @State private var showOnboarding = false
 
     // MARK: - Body
 
@@ -54,8 +57,13 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            Task {
+            _Concurrency.Task {
                 await projectListViewModel.fetchProjects()
+            }
+
+            // Show onboarding if not authenticated
+            if !authManager.isAuthenticated {
+                showOnboarding = true
             }
         }
         .onChange(of: selectedProject) { newProject in
@@ -73,6 +81,9 @@ struct ContentView: View {
                 }
                 .keyboardShortcut("n", modifiers: [.command])
             }
+        }
+        .sheet(isPresented: $showOnboarding) {
+            OnboardingView()
         }
     }
 }

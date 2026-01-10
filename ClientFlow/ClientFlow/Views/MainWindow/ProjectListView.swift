@@ -34,7 +34,7 @@ struct ProjectListView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
                     Button("Retry") {
-                        Task {
+                        _Concurrency.Task {
                             await viewModel.fetchProjects()
                         }
                     }

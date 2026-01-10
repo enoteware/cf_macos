@@ -31,7 +31,7 @@ struct SettingsView: View {
                         }
                         .padding(.vertical, 4)
                     }
-                    
+
                     Button {
                         openAPIKeySettings()
                     } label: {
@@ -42,7 +42,9 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.bordered)
                     .help("Opens web app where you can log in and copy your API key")
-                    
+                }
+
+                Group {
                     SecureField("API Key", text: $apiKey)
                         .onAppear {
                             apiKey = (try? authManager.getAPIKey()) ?? ""
@@ -54,11 +56,13 @@ struct SettingsView: View {
                                 try? authManager.setAPIKey(newValue)
                             }
                         }
-                    
+
                     Text("Get your API key from your web dashboard or contact your administrator.")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                }
 
+                Group {
                     Button {
                         testConnection()
                     } label: {
@@ -80,7 +84,7 @@ struct SettingsView: View {
                                 .foregroundColor(result.success ? .green : .red)
                         }
                         .font(.caption)
-                        
+
                         if let suggestion = result.suggestion {
                             Text(suggestion)
                                 .font(.caption2)
@@ -104,20 +108,20 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
-            
+
             Section("Diagnostics") {
                 NavigationLink("View Logs") {
                     LogViewerView()
                 }
-                
+
                 Button("Run Network Diagnostics") {
                     runDiagnostics()
                 }
-                
+
                 Button("Clear Old Logs") {
                     Logger.shared.clearOldLogs(keepRecent: 2)
                 }
-                
+
                 #if DEBUG
                 Button("Generate Test Keys") {
                     generateTestKeys()
@@ -125,7 +129,6 @@ struct SettingsView: View {
                 #endif
             }
         }
-        .formStyle(.grouped)
         .frame(width: 400, height: 300)
         .onDisappear {
             saveSettings()
