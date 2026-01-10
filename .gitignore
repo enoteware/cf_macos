@@ -130,3 +130,16 @@ Thumbs.db
 
 # Test artifacts
 *.xctestplan
+
+# VSCode
+.history/
+
+# Cursor
+.cursor/plans/
+
+# App Logs Directory
+ClientFlow/ClientFlow/Logs/
+
+# Xcode user-specific (project-level)
+ClientFlow/*.xcodeproj/xcuserdata/
+ClientFlow/*.xcodeproj/project.xcworkspace/xcuserdata/
